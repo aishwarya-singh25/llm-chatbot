@@ -12,9 +12,6 @@ A lightweight starter for building an LLM-powered chatbot. This repository demon
 
 1. This is a Python project (there is a `main.py` entry point).
 2. The runtime expects an OpenAI-compatible API key (environment variable `OPENAI_API_KEY`).
-3. `main.py` is the project's CLI/runner; if it's not implemented yet, use this README as a guide for wiring it up.
-
-If any of these assumptions are incorrect, update the repo layout or tell me and I will adapt the README.
 
 ## Prerequisites
 
@@ -41,19 +38,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Or install the common packages used by LLM projects:
-
-```bash
-pip install openai python-dotenv
-```
-
-3. Provide your OpenAI API key (option A: environment variable):
-
-```bash
-export OPENAI_API_KEY="sk-..."
-```
-
-Option B: create a `.env` file in the project root with:
+3. Provide your OpenAI API key in a `.env` file in the project root:
 
 ```env
 OPENAI_API_KEY=sk-...
@@ -65,14 +50,12 @@ OPENAI_API_KEY=sk-...
 python main.py
 ```
 
-Notes: `main.py` is currently a placeholder — implement your bot's CLI/runner there. A minimal runner typically:
-
 - parses CLI args
 - loads environment/config
 - instantiates the agent and memory components
 - runs a conversational loop or a single request
 
-## Suggested project structure
+## Project structure
 
 Recommended layout as the project grows:
 
@@ -81,8 +64,10 @@ llm-chatbot/
 ├─ main.py            # CLI/runner
 ├─ README.md
 ├─ requirements.txt
-├─ llm_chatbot/       # package
+├─ src/       # package
 │  ├─ __init__.py
+│  ├─ gpt/
+│  ├─ validators/
 │  ├─ agent.py        # agent planner/executor
 │  ├─ memory.py       # memory store & retrieval
 │  ├─ retriever.py    # RAG support
