@@ -18,10 +18,6 @@ A lightweight starter for building an LLM-powered chatbot. This repository demon
 - Python 3.10 or newer
 - An OpenAI-compatible API key (set as `OPENAI_API_KEY` in your environment)
 
-Optional but recommended:
-
-- `python-dotenv` for.loading local .env files
-- `openai` or other LLM client libraries you plan to use
 
 ## Quickstart
 
@@ -74,20 +70,6 @@ llm-chatbot/
 │  └─ utils.py
 └─ tests/
 ```
-
-## Development & Contributing
-
-- Follow standard Python packaging and testing practices.
-- Add unit tests for core logic (agent, memory, retriever).
-- When adding dependencies, update `requirements.txt`.
-
-If you'd like, I can:
-
-- create a `requirements.txt` with common packages
-- scaffold a minimal `llm_chatbot` package and a working `main.py` runner
-- add a simple example that calls the OpenAI API (with safe defaults)
-
-Tell me which of the above you'd like me to do next and I'll implement it.
 
 ## License
 
