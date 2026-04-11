@@ -3,6 +3,7 @@ import json
 import logging as log
 from dotenv import load_dotenv
 from openai import OpenAI
+import gradio as gr
 
 from common_util.app_constant import Constants
 from common_util.gpt_config import GPTConfig
@@ -21,16 +22,15 @@ if not OPENAI_API_KEY:
 log.info(f"OpenAI API Key for {Constants.APP_NAME} loaded successfully!")
 client = OpenAI(api_key=OPENAI_API_KEY)
 
-message = [{
-    "role": "system", "content": GPTConfig.SYSTEM_PROMPT
-    }]
+def chat(user_input, message_history):
+    if message_history is None:
+        message_history = [{"role": "system", "content": GPTConfig.SYSTEM_PROMPT}]
 
-def chat(user_input):
-    message.append({"role": "user", "content": user_input})
+    message_history.append({"role": "user", "content": user_input})
 
     response = client.chat.completions.create(
         model=GPTConfig.MODEL,
-        messages=message,
+        messages=message_history,
         tools=tools,
         temperature=GPTConfig.TEMPERATURE,
         max_tokens=GPTConfig.MAX_TOKENS
@@ -39,16 +39,16 @@ def chat(user_input):
 
     # Check if the model has made any tool calls
     if assistant_message.tool_calls:
-        message.append(assistant_message)
+        message_history.append(assistant_message)
 
         tool_calls = assistant_message.tool_calls[0]
         function_name = tool_calls.function.name
         arguments = json.loads(tool_calls.function.arguments)
 
-        print(f"Model requested: {function_name} with arguments {arguments}")
+        log.info(f"Model requested: {function_name} with arguments {arguments}")
         result = get_recipe_data(arguments["recipe_name"])
         
-        message.append({
+        message_history.append({
             "role": "tool",
             "tool_call_id": tool_calls.id,
             "content": json.dumps(result)
@@ -56,7 +56,7 @@ def chat(user_input):
 
         finally_response = client.chat.completions.create(
             model=GPTConfig.MODEL,
-            messages=message,
+            messages=message_history,
             tools=tools,
             temperature=GPTConfig.TEMPERATURE,
             max_tokens=GPTConfig.MAX_TOKENS
@@ -66,17 +66,25 @@ def chat(user_input):
         finally_response = response
 
     reply = finally_response.choices[0].message.content
-    message.append({"role": "assistant", "content": reply})
+    message_history.append({"role": "assistant", "content": reply})
 
-    GPT_TOKENIZER_OBJ.enforce_token_budget(message, budget=GPTConfig.TOKEN_BUDGET)
-    return reply
+    GPT_TOKENIZER_OBJ.enforce_token_budget(message_history, budget=GPTConfig.TOKEN_BUDGET)
+    return reply, message_history
 
-while True:
-    user_input = input("You: ")
-    if user_input.strip().lower() in ["exit", "quit"]:
-        print("Exiting chat.")
-        break
-    answer=chat(user_input)
-    print("You: ", user_input)
-    print("Assistant:", answer)
-    print("Total tokens used in conversation:", GPT_TOKENIZER_OBJ.total_tokens_used(message))
+# Gradio Interface
+with gr.Blocks(title="Recipe Chatbot") as demo:
+    gr.Markdown("# Recipe Information Chatbot")
+    gr.Markdown("Ask me about recipes and I'll provide details from the database!")
+
+    message_history = gr.State()
+
+    with gr.Row():
+        user_input = gr.Textbox(label="Your question", placeholder="e.g., What's in a sandwich?", scale=4)
+        submit_btn = gr.Button("Ask", scale=1)
+
+    output = gr.Textbox(label="Assistant response", interactive=False)
+
+    submit_btn.click(chat, inputs=[user_input, message_history], outputs=[output, message_history])
+
+if __name__ == "__main__":
+    demo.launch()

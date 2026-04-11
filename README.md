@@ -1,109 +1,109 @@
 # llm-chatbot
 
-A lightweight starter for building an LLM-powered chatbot. This repository demonstrates a simple architecture for an AI agent-style chatbot using OpenAI models, with support for memory, retrieval-augmented generation (RAG), observability, and evaluation workflows.
+A Gradio-based recipe chatbot that uses OpenAI's Chat Completions API and a local SQLite recipe database.
+
+The app supports tool-enabled prompts and database-backed recipe retrieval to answer user questions about recipes and ingredients.
 
 ## Highlights
 
-- AI agent pattern (high-level): planner → executor → memory
-- Retrieval-Augmented Generation (RAG) friendly (store/retrieve context)
-- Simple observability hooks and evaluation-ready outputs
+- Gradio web UI for chat-based recipe interactions
+- OpenAI Python SDK integration with `chat.completions`
+- Tool-calling pattern for structured recipe lookup
+- Local SQLite database populated from `database/mock_data.json`
+- `.env` support via `python-dotenv`
+- Simple token budget enforcement with `src/gpt/token.py`
 
-## Assumptions
-
-1. This is a Python project (there is a `main.py` entry point).
-2. The runtime expects an OpenAI-compatible API key (environment variable `OPENAI_API_KEY`).
-3. `main.py` is the project's CLI/runner; if it's not implemented yet, use this README as a guide for wiring it up.
-
-If any of these assumptions are incorrect, update the repo layout or tell me and I will adapt the README.
-
-## Prerequisites
+## Requirements
 
 - Python 3.10 or newer
-- An OpenAI-compatible API key (set as `OPENAI_API_KEY` in your environment)
+- A valid `OPENAI_API_KEY`
 
-Optional but recommended:
+Dependencies are listed in `requirements.txt`:
 
-- `python-dotenv` for.loading local .env files
-- `openai` or other LLM client libraries you plan to use
+- `openai>=2.0,<3`
+- `tiktoken`
+- `gradio`
+- `python-dotenv`
 
-## Quickstart
+## Setup
 
-1. Create and activate a virtual environment (zsh):
+1. Create and activate a virtual environment:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-2. Install dependencies. If the repo has a `requirements.txt` add it and run:
+2. Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Or install the common packages used by LLM projects:
+3. Add your OpenAI API key:
 
-```bash
-pip install openai python-dotenv
-```
-
-3. Provide your OpenAI API key (option A: environment variable):
-
-```bash
-export OPENAI_API_KEY="sk-..."
-```
-
-Option B: create a `.env` file in the project root with:
+Create a `.env` file in the project root
 
 ```env
-OPENAI_API_KEY=sk-...
+OPENAI_API_KEY=your-key-here
 ```
 
-4. Run the project (example):
+4. Initialize the recipe database:
+
+```bash
+python database/migrate_db.py
+```
+
+This creates `database/recipes.db` from `database/mock_data.json`.
+
+5. Launch the app:
 
 ```bash
 python main.py
 ```
 
-Notes: `main.py` is currently a placeholder — implement your bot's CLI/runner there. A minimal runner typically:
+Open the Gradio URL shown in the terminal (commonly `http://127.0.0.1:7860`).
 
-- parses CLI args
-- loads environment/config
-- instantiates the agent and memory components
-- runs a conversational loop or a single request
+## How it works
 
-## Suggested project structure
+- `main.py` loads the OpenAI API key and starts a Gradio interface.
+- User input is sent to the `chat()` function, which builds the conversation history.
+- The app sends a chat completion request using `GPTConfig.MODEL`.
+- If the model issues a tool call, `src/gpt/tools.py` resolves `get_recipe_data()` from the SQLite database.
+- The tool result is appended to the conversation and the model is asked to generate the final response.
 
-Recommended layout as the project grows:
+## Project structure
 
 ```
 llm-chatbot/
-├─ main.py            # CLI/runner
+├─ main.py
 ├─ README.md
 ├─ requirements.txt
-├─ llm_chatbot/       # package
-│  ├─ __init__.py
-│  ├─ agent.py        # agent planner/executor
-│  ├─ memory.py       # memory store & retrieval
-│  ├─ retriever.py    # RAG support
-│  └─ utils.py
+├─ common_util/
+│  ├─ app_constant.py
+│  └─ gpt_config.py
+├─ database/
+│  ├─ migrate_db.py
+│  ├─ mock_data.json
+│  └─ recipes.db  # generated after migration
+├─ src/
+│  └─ gpt/
+│     ├─ __init__.py
+│     ├─ token.py
+│     └─ tools.py
 └─ tests/
 ```
 
-## Development & Contributing
+## Database
 
-- Follow standard Python packaging and testing practices.
-- Add unit tests for core logic (agent, memory, retriever).
-- When adding dependencies, update `requirements.txt`.
+The SQLite database contains recipe metadata used by the tool call flow. It is seeded from `database/mock_data.json` and stored in `database/recipes.db` after running `python database/migrate_db.py`.
 
-If you'd like, I can:
+## Notes
 
-- create a `requirements.txt` with common packages
-- scaffold a minimal `llm_chatbot` package and a working `main.py` runner
-- add a simple example that calls the OpenAI API (with safe defaults)
-
-Tell me which of the above you'd like me to do next and I'll implement it.
+- The app currently uses `gpt-3.5-turbo` by default via `common_util/gpt_config.py`.
+- You can adjust prompt settings, token budget, and model parameters in `common_util/gpt_config.py`.
+- Recipe lookup is implemented in `src/gpt/tools.py`.
 
 ## License
 
-This project is covered by the LICENSE file in the repository.
+This project is covered by the `LICENSE` file.
